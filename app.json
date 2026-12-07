@@ -2,11 +2,12 @@
   "expo": {
     "name": "Resenha Vôlei",
     "slug": "resenha-volei",
-    "version": "0.3.0",
-    "orientation": "portrait",
+    "version": "0.4.0",
+    "orientation": "default",
     "userInterfaceStyle": "dark",
     "android": {
-      "package": "com.resenhavolei.app"
+      "package": "com.resenhavolei.app",
+      "versionCode": 4
     },
     "plugins": [
       [
@@ -23,7 +24,9 @@
           "microphonePermission": false
         }
       ],
-      "expo-sqlite"
-    ]
+      "expo-sqlite",
+      "expo-speech-recognition"
+    ],
+    "icon": "./assets/resenha-icon.png"
   }
 }

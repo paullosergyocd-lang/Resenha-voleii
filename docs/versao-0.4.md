@@ -1,0 +1,3 @@
+# Versão 0.4
+
+Criado por Michele Taiane. Orientação livre (horizontal/vertical), nomes e cores locais, anúncio de linha confirmada e encerramento com duração falada, ranking a partir de autoria registrada, reconhecimento local de fala ativado por botão e filtrado pela palavra Resenha. Modo foreground, não é wake-word nativo independente. O Android pode exigir pacote de reconhecimento pt-BR. Não há gravação de áudio pelo aplicativo. A linha e a autoria são informadas manualmente até integrar visão computacional. O ícone é gerado na compilação. APK de teste, não distribuição oficial. Os comandos sem equipe pedem esclarecimento e não pontuam sozinhos.
