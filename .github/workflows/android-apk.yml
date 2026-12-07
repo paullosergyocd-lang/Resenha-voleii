@@ -34,6 +34,11 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - name: Instalar ferramentas de validação de áudio
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg
+          command -v ffprobe
       - name: Incorporar os 16 áudios de teste (elevenlabs.io)
         run: |
           python scripts/import_voice.py
