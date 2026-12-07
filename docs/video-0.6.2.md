@@ -1,0 +1,3 @@
+# Gravação e galeria temporária
+
+Gravação local 720p, até uma hora ou 1,9 GB por arquivo. Sem áudio por padrão para permitir comandos de voz; áudio opcional desliga reconhecimento. Manter tela aberta e orientação fixa. Galeria privada por sete dias, limpeza ao iniciar/retornar ao app; cópias exportadas via Android MediaStore não expiram. Compartilhamento MP4 e prévia. Destaques marcados manualmente ou por evento de pontuação; recorte individual dos 12 segundos anteriores e 3 posteriores, aproximado a quadro-chave, sem análise visual. Não há upload ou cobrança de nuvem. Android 10+ para exportação permanente. Não grava por trás de outras abas. Necessita validação de compilação e teste real de gravação, reprodução e recorte.

@@ -1,6 +1,6 @@
 {
   "name": "resenha-volei",
-  "version": "0.6.1",
+  "version": "0.6.2",
   "main": "index.js",
   "private": true,
   "dependencies": {
@@ -12,7 +12,11 @@
     "expo-camera": "~56.0.8",
     "expo-image-picker": "~56.0.25",
     "expo-sqlite": "~56.0.6",
-    "expo-speech-recognition": "^56.0.0"
+    "expo-speech-recognition": "^56.0.0",
+    "expo-file-system": "~56.0.0",
+    "expo-sharing": "~56.0.0",
+    "expo-video": "~56.0.0",
+    "expo-keep-awake": "~56.0.0"
   },
   "scripts": {
     "start": "expo start",
