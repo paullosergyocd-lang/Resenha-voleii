@@ -1,0 +1,56 @@
+name: Gerar APK de teste
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/android-apk.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      CI: 'true'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Instalar dependências
+        run: |
+          npm install
+          npx expo install --fix
+      - name: Testar regras
+        run: npm test
+      - name: Gerar projeto Android
+        run: npx expo prebuild --platform android --no-install
+      - name: Compilar APK com JavaScript incorporado
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew :app:assembleRelease --no-daemon
+      - name: Preparar APK de teste
+        shell: bash
+        run: |
+          mkdir -p dist
+          APK=$(find android/app/build/outputs/apk/release -maxdepth 1 -name '*.apk' | head -n 1)
+          test -n "$APK"
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)
+          test -x "$APKSIGNER"
+          "$APKSIGNER" verify "$APK"
+          cp "$APK" dist/Resenha-Volei-teste.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Resenha-Volei-APK
+          path: dist/Resenha-Volei-teste.apk
+          if-no-files-found: error
+          retention-days: 7
