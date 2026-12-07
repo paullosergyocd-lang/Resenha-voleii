@@ -1,24 +1,29 @@
 {
   "expo": {
-    "name": "jogo-de-volei",
-    "slug": "snack-8ae11311-85e2-4411-985a-3a95578613e8",
-    "version": "1.0.0",
+    "name": "Resenha Vôlei",
+    "slug": "resenha-volei",
+    "version": "0.3.0",
     "orientation": "portrait",
-    "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
-    "ios": {
-      "supportsTablet": true
-    },
+    "userInterfaceStyle": "dark",
     "android": {
-      "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
-        "foregroundImage": "./assets/android-icon-foreground.png",
-        "backgroundImage": "./assets/android-icon-background.png",
-        "monochromeImage": "./assets/android-icon-monochrome.png"
-      }
+      "package": "com.resenhavolei.app"
     },
-    "web": {
-      "favicon": "./assets/favicon.png"
-    }
+    "plugins": [
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Permita a câmera para acompanhar a quadra.",
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Permita selecionar o fundo do aplicativo.",
+          "microphonePermission": false
+        }
+      ],
+      "expo-sqlite"
+    ]
   }
 }
