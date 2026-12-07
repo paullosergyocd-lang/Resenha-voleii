@@ -2,15 +2,19 @@
   "expo": {
     "name": "Resenha Vôlei",
     "slug": "resenha-volei",
-    "version": "0.6.2",
+    "version": "0.6.3",
     "orientation": "default",
     "userInterfaceStyle": "dark",
     "android": {
       "package": "com.resenhavolei.app",
-      "versionCode": 8,
+      "versionCode": 9,
       "permissions": [
         "android.permission.RECORD_AUDIO"
-      ]
+      ],
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/resenha-adaptive.png",
+        "backgroundColor": "#071922"
+      }
     },
     "plugins": [
       [

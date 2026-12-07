@@ -1,10 +1,12 @@
 import React, {useState,useEffect,useRef,useReducer} from 'react';
-import {View,Text,TextInput,TouchableOpacity,StyleSheet,ScrollView,ImageBackground,StatusBar,Alert,Switch,SafeAreaView,useWindowDimensions,AppState,Modal,Linking} from 'react-native';
+import {View,Text,TextInput,TouchableOpacity,StyleSheet,ScrollView,ImageBackground,Image,StatusBar,Alert,Switch,SafeAreaView,useWindowDimensions,AppState,Modal,Linking} from 'react-native';
 import CourtCalibration from './components/CourtCalibration';
 import Scoreboard from './components/Scoreboard';
 import VideoGallery from './components/VideoGallery';
 import {listVideos} from './src/videoStore';
 import * as Speech from 'expo-speech';
+import {useAudioPlayer} from 'expo-audio';
+import {clips,samples} from './src/voiceBank';
 import {ExpoSpeechRecognitionModule as Recognition,useSpeechRecognitionEvent} from 'expo-speech-recognition';
 import * as ImagePicker from 'expo-image-picker';
 import Storage from 'expo-sqlite/kv-store';
@@ -31,7 +33,13 @@ export default function App(){
  const [listening,setListening]=useState(false);
  const [voiceEnabled,setVoiceEnabled]=useState(false);
  const wanted=useRef(false),restart=useRef(null),pending=useRef(0),lastHeard=useRef(null),speaking=useRef(false),lineSpoken=useRef(null);
- const say=(text,done)=>{speaking.current=true;Speech.speak(text,{language:'pt-BR',onDone:()=>{speaking.current=false;done?.()},onStopped:()=>{speaking.current=false;done?.()},onError:()=>{speaking.current=false;done?.()}})};
+ const player=useAudioPlayer(null,{updateInterval:100});
+ const activeClip=useRef(null),clipTimer=useRef(null),speechToken=useRef(0);
+ const cancelClip=()=>{clearTimeout(clipTimer.current);activeClip.current=null;try{player.pause()}catch(e){}speaking.current=false;};
+ const finishClip=()=>{const a=activeClip.current;if(!a)return;cancelClip();a.done?.();};
+ const playClip=(key,done,priority=false)=>{if(!clips[key]){done?.();return false;}if(speaking.current&&!priority)return false;cancelClip();speechToken.current++;try{Speech.stop();}catch(e){}speaking.current=true;activeClip.current={key,done,at:Date.now()};try{player.replace(clips[key]);player.play();clipTimer.current=setTimeout(finishClip,key.startsWith('lote_')?65000:12000);return true;}catch(e){finishClip();return false;}};
+ useEffect(()=>{const sub=player.addListener('playbackStatusUpdate',status=>{if(activeClip.current&&Date.now()-activeClip.current.at>300&&(status.didJustFinish||status.error))finishClip();});return()=>{sub.remove();clearTimeout(clipTimer.current);};},[player]);
+ const say=(text,done)=>{cancelClip();const token=++speechToken.current;speaking.current=true;const end=()=>{if(token===speechToken.current){speaking.current=false;done?.()}};Speech.speak(text,{language:'pt-BR',onDone:end,onStopped:end,onError:end});};
  const [names,setNames]=useState(Array(12).fill(''));
  const [voice,setVoice]=useState(true);
  const [bg,setBg]=useState(null);
@@ -48,16 +56,21 @@ export default function App(){
  useEffect(()=>{let alive=true;(async()=>{try{const raw=await Storage.getItem('resenha.settings.v1');if(raw&&alive){const x=JSON.parse(raw);if(Array.isArray(x.names)&&x.names.length===12)setNames(x.names);if(typeof x.voice==='boolean')setVoice(x.voice);if(x.bg)setBg(x.bg);if(x.teams?.blue&&x.teams?.orange)setTeams(x.teams);if(x.colors?.blue&&x.colors?.orange)setColors(x.colors);if(x.presets&&typeof x.presets==='object')setPresets(x.presets);}}catch(e){if(alive)setNotice('Não foi possível recuperar as configurações.');}finally{if(alive)setReady(true);}})();return()=>{alive=false};},[]);
  useEffect(()=>{if(ready)Storage.setItem('resenha.settings.v1',JSON.stringify({names,voice,bg,teams,colors,presets})).catch(()=>setNotice('Falha ao salvar as configurações.'));},[ready,names,voice,bg,teams,colors,presets]);
  useEffect(()=>{if(match.started===null)return;setNow(Date.now());const t=setInterval(()=>setNow(Date.now()),250);return()=>clearInterval(t);},[match.started]);
- const act=a=>{const t=Date.now();setNow(t);dispatch({...a,now:t})};
+ const openedSet=useRef(null);
+ const act=a=>{const t=Date.now();setNow(t);if(a.type==='reset')openedSet.current=null;if(a.type==='timer'&&match.started===null&&!match.winner&&openedSet.current!==match.set){openedSet.current=match.set;if(voice)playClip('abertura');}dispatch({...a,now:t})};
  const score=(team,delta,source='manual',reason='',player=null)=>act({type:'score',team,delta,source,reason,player});
  const athlete=n=>names[n-1]?.trim()||'Camisa '+n;
  const ranking=rankPlayers(match);
  useEffect(()=>{
   if(!match.winner)announced.current=null;
-  let message='';
-  if(match.last&&match.last!==lineSpoken.current){lineSpoken.current=match.last;if(voice&&match.last.delta===1&&match.last.reason==='bola na linha')message='Bola na linha! Ponto válido para '+teams[match.last.team]+'. ';}
-  if(match.winner){const key=match.set+':'+match.winner;if(announced.current!==key){announced.current=key;if(voice)message+='Fim de set! '+teams[match.winner]+' venceu por '+match.scores[match.winner]+' a '+match.scores[match.winner==='blue'?'orange':'blue']+'. Tempo do set: '+spokenTime(match.elapsed)+'. Tempo total de jogo: '+spokenTime(match.elapsed+match.history.reduce((v,h)=>v+h.elapsed,0))+'. '+(ranking.length?'Destaques do set: '+ranking.map((x,i)=>(i+1)+'º, '+athlete(x.player)+', '+x.points+(x.points===1?' ponto':' pontos')).join('. ')+'.':'');}}
-  if(message)say(message);
+  const fresh=!!match.last&&match.last!==lineSpoken.current;
+  if(fresh)lineSpoken.current=match.last;
+  if(!voice)return;
+  if(match.winner){const key=match.set+':'+match.winner;if(announced.current!==key){announced.current=key;const summary=teams[match.winner]+' venceu por '+match.scores[match.winner]+' a '+match.scores[match.winner==='blue'?'orange':'blue']+'. Tempo do set: '+spokenTime(match.elapsed)+'. Tempo total de jogo: '+spokenTime(match.elapsed+match.history.reduce((v,h)=>v+h.elapsed,0))+'. '+(ranking.length?'Destaques do set: '+ranking.map((x,i)=>(i+1)+'º, '+athlete(x.player)+', '+x.points+(x.points===1?' ponto':' pontos')).join('. ')+'.':'');playClip('fim',()=>say(summary),true);}return;}
+  if(!fresh)return;
+  if(match.last.delta===1){if(match.last.reason==='bola na linha'){playClip('linha');return;}
+   const t=match.last.team;if(normalize(teams[t])===normalize(defaultTeams[t]))playClip(t==='blue'?'azul':'laranja');else if(!speaking.current)say('Ponto para '+teams[t]+'.');
+  }
  },[match,voice,teams,names]);
  const stopVoice=()=>{wanted.current=false;pending.current=0;clearTimeout(restart.current);setVoiceEnabled(false);setListening(false);try{Recognition.abort()}catch(e){}};
  const begin=()=>{try{Recognition.start({lang:'pt-BR',interimResults:false,continuous:true,maxAlternatives:1,requiresOnDeviceRecognition:true});}catch(e){wanted.current=false;setVoiceEnabled(false);setNotice('Não foi possível iniciar o microfone.');}};
@@ -70,30 +83,30 @@ export default function App(){
  useSpeechRecognitionEvent('end',()=>{setListening(false);clearTimeout(restart.current);if(wanted.current)restart.current=setTimeout(()=>{if(wanted.current)begin()},600)});
  useSpeechRecognitionEvent('error',e=>{setListening(false);if(!wanted.current)return;if(['no-speech','speech-timeout'].includes(e.error))return;wanted.current=false;setVoiceEnabled(false);clearTimeout(restart.current);setNotice('Microfone: '+(e.message||e.error)+'. Verifique o reconhecimento offline em português no Android.');});
  useSpeechRecognitionEvent('result',e=>{if(!wanted.current||speaking.current||!e.isFinal)return;const value=e.results?.[0]?.transcript;if(!value)return;const key=normalize(value),t=Date.now();if(lastHeard.current?.key===key&&t-lastHeard.current.at<1500)return;lastHeard.current={key,at:t};submitCommand(value,'voz');});
- useEffect(()=>{const sub=AppState.addEventListener('change',state=>{if(state!=='active'){wanted.current=false;pending.current=0;clearTimeout(restart.current);try{Recognition.abort()}catch(e){}setVoiceEnabled(false);setListening(false);}});return()=>{sub.remove();wanted.current=false;clearTimeout(restart.current);try{Recognition.abort()}catch(e){}Speech.stop();}},[]);
+ useEffect(()=>{const sub=AppState.addEventListener('change',state=>{if(state!=='active'){cancelClip();speechToken.current++;Speech.stop();wanted.current=false;pending.current=0;clearTimeout(restart.current);try{Recognition.abort()}catch(e){}setVoiceEnabled(false);setListening(false);}});return()=>{sub.remove();wanted.current=false;clearTimeout(restart.current);try{Recognition.abort()}catch(e){}Speech.stop();}},[]);
  const pick=async()=>{try{const result=await ImagePicker.launchImageLibraryAsync({mediaTypes:['images'],quality:0.55,base64:true});if(!result.canceled&&result.assets[0]?.base64)setBg('data:image/jpeg;base64,'+result.assets[0].base64)}catch(e){Alert.alert('Fundo','Não foi possível selecionar a imagem.')}};
  const changeTab=t=>{if(recording&&t!==tab){Alert.alert('Gravação em andamento','Pare a gravação antes de trocar de tela.');return;}if(t!==tab)setCalibration(null);setTab(t)};
  const saveCalibration=v=>{setCalibration(v);if(v)setPresets(old=>({...old,[orientation]:v}));};
  return <ImageBackground source={bg?{uri:bg}:defaultBackground} resizeMode="cover" blurRadius={tab==='placar'?3:0} style={s.root}>
  <StatusBar hidden={tab==='placar'} barStyle="light-content"/><SafeAreaView style={[s.safe,{paddingTop:tab==='placar'?0:StatusBar.currentHeight||0},wide&&{paddingLeft:22,paddingRight:22}]}>
  <View style={[s.header,wide&&{flexDirection:'row'}]}>
- <View style={[s.brand,wide&&{paddingHorizontal:8,paddingVertical:3}]}><Text numberOfLines={1} style={[s.title,{fontSize:wide?18:23,marginTop:0}]}>🏐 RESENHA <Text style={{color:C.turq}}>VÔLEI</Text></Text></View>
+ <View style={[s.brand,wide&&{paddingHorizontal:8,paddingVertical:3}]}><Image source={require("./assets/resenha-wordmark.png")} resizeMode="contain" accessibilityLabel="Resenha Vôlei" style={{width:wide?156:202,height:wide?32:43}}/></View>
  <View style={[s.nav,wide&&{flex:1}]}>{[['placar','PLACAR'],['jogadores','ATLETAS'],['camera','CÂMERA'],['galeria','VÍDEOS'],['ajustes','AJUSTES']].map(([key,label])=><TouchableOpacity accessibilityRole="tab" accessibilityState={{selected:tab===key}} key={key} onPress={()=>changeTab(key)} style={[s.navItem,wide&&{paddingVertical:8},tab===key&&{borderBottomColor:C.turq}]}><Text numberOfLines={1} style={[s.navText,tab===key&&{color:C.turq}]}>{label}</Text></TouchableOpacity>)}</View>
  </View>
  {tab==='placar'?<Scoreboard match={match} teams={teams} colors={{blue:colorFor(colors.blue),orange:colorFor(colors.orange)}} elapsed={fmt(elapsedAt(match,now))} total={fmt(elapsedAt(match,now)+match.history.reduce((v,h)=>v+h.elapsed,0))} score={score} onTimer={()=>act({type:'timer'})} onNext={()=>act({type:'next'})} names={names} voiceEnabled={voiceEnabled} listening={listening} onVoice={voiceEnabled?stopVoice:startVoice} onDetails={()=>setDetails(true)}/>:tab==='camera'?<CourtCalibration key={recording?(cameraOrientation||orientation):orientation} saved={presets[recording?(cameraOrientation||orientation):orientation]} onSave={saveCalibration} teams={teams} colors={{blue:colorFor(colors.blue),orange:colorFor(colors.orange)}} swapped={swapped} onSwap={()=>setSwapped(v=>!v)} names={names} onRoster={()=>changeTab('jogadores')} onRecording={v=>{if(v)setCameraOrientation(orientation);setRecording(v)}} onRecorded={()=>setVideoRefresh(v=>v+1)} match={match} score={score} onVoice={voiceEnabled?stopVoice:startVoice} voiceEnabled={voiceEnabled} stopVoice={stopVoice} onGallery={()=>changeTab('galeria')}/>:tab==='galeria'?<VideoGallery refresh={videoRefresh}/>:<ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.content}>
  {tab==='jogadores'&&<><Panel title="CADASTRO LOCAL • 12 ATLETAS"><Text style={s.help}>Números 1–6 equipe 1; 7–12 equipe 2. Os nomes ficam neste dispositivo.</Text>{names.map((name,i)=><View key={i} style={s.row}><Text style={[s.number,{color:colorFor(colors[i<6?'blue':'orange'])}]}>#{String(i+1).padStart(2,'0')}</Text><TextInput style={[s.input,{flex:1}]} placeholder={'Nome do atleta '+(i+1)} placeholderTextColor={C.muted} value={name} maxLength={70} onChangeText={v=>setNames(old=>old.map((n,j)=>j===i?v:n))}/></View>)}</Panel></>}
  {tab==='ajustes'&&<><Panel title="META DE PONTOS"><Text style={s.help}>Ajuste antes de registrar pontos.</Text><View style={s.row}><Btn label="−" onPress={()=>act({type:'target',value:match.target-1})}/><Text style={s.big}>{match.target}</Text><Btn label="+" onPress={()=>act({type:'target',value:match.target+1})}/></View></Panel>
- <Panel title="EQUIPES EDITÁVEIS">{['blue','orange'].map(t=><View key={t} style={{gap:6}}><Text style={s.help}>Equipe {t==='blue'?'1':'2'}</Text><TextInput style={s.input} value={teams[t]} maxLength={24} onChangeText={v=>setTeams(old=>({...old,[t]:v}))} onBlur={()=>setTeams(old=>({...old,[t]:old[t].trim()||defaultTeams[t]}))}/><View style={[s.row,{flexWrap:'wrap'}]}>{palette.map(([n,c])=><TouchableOpacity accessibilityLabel={n} key={n} onPress={()=>setColors(old=>({...old,[t]:n}))} style={{width:32,height:32,borderRadius:16,backgroundColor:c,borderWidth:colors[t]===n?3:0,borderColor:'#FFFFFF'}}/>)}</View><Text style={s.help}>Cor: {colors[t]}</Text></View>)}</Panel><Panel title="LOCUTOR INTELIGENTE"><View style={s.row}><Text style={[s.help,{flex:1}]}>Anunciar bola na linha, fim de set e destaques</Text><Switch value={voice} onValueChange={setVoice}/></View></Panel>
+ <Panel title="EQUIPES EDITÁVEIS">{['blue','orange'].map(t=><View key={t} style={{gap:6}}><Text style={s.help}>Equipe {t==='blue'?'1':'2'}</Text><TextInput style={s.input} value={teams[t]} maxLength={24} onChangeText={v=>setTeams(old=>({...old,[t]:v}))} onBlur={()=>setTeams(old=>({...old,[t]:old[t].trim()||defaultTeams[t]}))}/><View style={[s.row,{flexWrap:'wrap'}]}>{palette.map(([n,c])=><TouchableOpacity accessibilityLabel={n} key={n} onPress={()=>setColors(old=>({...old,[t]:n}))} style={{width:32,height:32,borderRadius:16,backgroundColor:c,borderWidth:colors[t]===n?3:0,borderColor:'#FFFFFF'}}/>)}</View><Text style={s.help}>Cor: {colors[t]}</Text></View>)}</Panel><Panel title="LOCUTOR INTELIGENTE"><View style={s.row}><Text style={[s.help,{flex:1}]}>Locutor Resenha: abertura, pontos, linha e fim de set</Text><Switch value={voice} onValueChange={v=>{setVoice(v);if(!v){cancelClip();speechToken.current++;Speech.stop();}}}/></View><Text style={s.help}>Voz de teste Felipe Leão • elevenlabs.io • uso não comercial. Frases fixas offline; nomes e resultados variáveis usam a voz do Android.</Text><Btn label="OUVIR LOCUTOR" onPress={()=>playClip("abertura",null,true)}/><Btn label="PARAR ÁUDIO" onPress={()=>cancelClip()}/>{samples.map(([key,label])=><Btn key={key} label={"▶ "+label} onPress={()=>playClip(key,null,true)}/>)}</Panel>
  <Panel title="VISUAL"><Btn label="ESCOLHER FOTO DA GALERIA" onPress={pick}/><Btn label="RESTAURAR FUNDO RESENHA" onPress={()=>setBg(null)}/></Panel>
  <Panel title="PARTIDA"><Btn label="REINICIAR PARTIDA" color={C.red} onPress={()=>Alert.alert('Reiniciar?','O placar e histórico desta sessão serão apagados.',[{text:'Cancelar',style:'cancel'},{text:'Reiniciar',style:'destructive',onPress:()=>act({type:'reset'})}])}/></Panel></>}
- <Text style={s.footer}>Criado por Michele Taiane  •  Versão 0.6.2</Text>
+ <Text style={s.footer}>Criado por Michele Taiane  •  Versão 0.6.3</Text>
  </ScrollView>}
  <Modal visible={details} transparent animationType="fade" onRequestClose={()=>setDetails(false)}><View style={s.modalBackdrop}><View style={s.modalBody}><View style={s.row}><Text style={[s.label,{flex:1}]}>DETALHES DA PARTIDA</Text><Btn label="FECHAR" onPress={()=>setDetails(false)}/></View><ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{gap:10,paddingBottom:8}}>
  <Panel title="COMANDO DE VOZ"><Text style={s.help}>{listening?'Microfone ouvindo: Resenha…':voiceEnabled?'Reconectando microfone…':'Ative o microfone para falar comandos com Resenha.'}</Text><Btn label={voiceEnabled?'DESATIVAR MICROFONE':'ATIVAR MICROFONE'} color={voiceEnabled?C.red:'#087F78'} onPress={voiceEnabled?stopVoice:startVoice}/><TextInput value={command} onChangeText={setCommand} placeholder="Resenha, ponto time azul" placeholderTextColor={C.muted} style={s.input}/><Btn label="APLICAR TEXTO" onPress={()=>submitCommand(command)}/>{!!notice&&<Text style={s.help}>{notice}</Text>}</Panel>
  <Panel title="TOP 3 DO SET">{ranking.length?ranking.map((r,i)=><Text key={r.player} style={s.help}>{i+1}º • {athlete(r.player)} • camisa {r.player} • {r.points} ponto(s)</Text>):<Text style={s.help}>Nenhum ponto atribuído a atleta. Use Autor no placar antes de registrar um ponto.</Text>}</Panel>
  <Panel title="QUADRA"><Text style={s.help}>{calibration?'Enquadramento confirmado nesta sessão. IA visual ainda indisponível.':'Enquadre e confirme a quadra na aba câmera.'}</Text><Btn label="AJUSTAR CÂMERA" onPress={()=>{setDetails(false);changeTab('camera')}}/></Panel><Panel title="HISTÓRICO">{match.history.length?match.history.map(h=><Text key={h.set} style={s.help}>Set {h.set}   {h.scores.blue} × {h.scores.orange}   •   {fmt(h.elapsed)}{h.ranking?.length?' • '+h.ranking.map(r=>athlete(r.player)+': '+r.points).join(', '):''}</Text>):<Text style={s.help}>Nenhum set concluído e arquivado.</Text>}</Panel>
 
- <Text style={s.footer}>Criado por Michele Taiane  •  Versão 0.6.2</Text>
+ <Text style={s.footer}>Criado por Michele Taiane  •  Versão 0.6.3</Text>
  </ScrollView></View></View></Modal>
  </SafeAreaView></ImageBackground>;
 }
