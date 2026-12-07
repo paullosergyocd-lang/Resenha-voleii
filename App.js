@@ -1,5 +1,5 @@
 import React, {useState,useEffect,useRef,useReducer} from 'react';
-import {View,Text,TextInput,TouchableOpacity,StyleSheet,ScrollView,ImageBackground,StatusBar,Alert,Switch,SafeAreaView,useWindowDimensions,AppState,Modal} from 'react-native';
+import {View,Text,TextInput,TouchableOpacity,StyleSheet,ScrollView,ImageBackground,StatusBar,Alert,Switch,SafeAreaView,useWindowDimensions,AppState,Modal,Linking} from 'react-native';
 import CourtCalibration from './components/CourtCalibration';
 import Scoreboard from './components/Scoreboard';
 import * as Speech from 'expo-speech';
@@ -56,7 +56,7 @@ export default function App(){
  },[match,voice,teams,names]);
  const stopVoice=()=>{wanted.current=false;pending.current=0;clearTimeout(restart.current);setVoiceEnabled(false);setListening(false);try{Recognition.abort()}catch(e){}};
  const begin=()=>{try{Recognition.start({lang:'pt-BR',interimResults:false,continuous:true,maxAlternatives:1,requiresOnDeviceRecognition:true});}catch(e){wanted.current=false;setVoiceEnabled(false);setNotice('Não foi possível iniciar o microfone.');}};
- const startVoice=async()=>{try{const p=await Recognition.requestPermissionsAsync();if(!p.granted){setNotice('Autorize o microfone nos ajustes do Android.');return;}wanted.current=true;setVoiceEnabled(true);setNotice('Diga: Resenha, ponto time azul. Reconhecimento local; pode exigir pacote de português.');begin();}catch(e){setNotice('Reconhecimento indisponível.');}};
+ const startVoice=async()=>{try{const p=await Recognition.requestPermissionsAsync();if(!p.granted){setNotice('Autorize o microfone nos ajustes do Android.');Alert.alert('Microfone não autorizado','Permita o microfone para usar os comandos Resenha.',[{text:'Cancelar',style:'cancel'},{text:'Abrir ajustes',onPress:()=>Linking.openSettings()}]);return;}wanted.current=true;setVoiceEnabled(true);setNotice('Diga: Resenha, ponto time azul. Reconhecimento local; pode exigir pacote de português.');begin();}catch(e){setNotice('Reconhecimento indisponível.');}};
  const submitCommand=(value,source='comando')=>{const normalized=normalize(value);if(!normalized)return;if(source==='voz'&&!normalized.startsWith('resenha ')&&normalized!=='resenha'){if(Date.now()>pending.current)return;if(speaking.current)return;value='Resenha, ponto '+normalized.replace(/^(?:para o |para a |time |equipe )/,'');}
  if(/^(resenha|resenha (?:marca|marcar|registre|registra)(?: (?:esse|o))? ponto|resenha ponto)$/.test(normalize(value))){pending.current=Date.now()+10000;setNotice('Para qual time? Diga o nome ou a cor.');say('Para qual time?',()=>{pending.current=Date.now()+8000});return;}
  const parsed=parseCommand(value,teams,colors);if(!parsed){if(normalized.startsWith('resenha')||source!=='voz')setNotice('Comando não reconhecido. Diga: Resenha, ponto time azul.');return;}pending.current=0;
@@ -81,14 +81,14 @@ export default function App(){
  <Panel title="EQUIPES EDITÁVEIS">{['blue','orange'].map(t=><View key={t} style={{gap:6}}><Text style={s.help}>Equipe {t==='blue'?'1':'2'}</Text><TextInput style={s.input} value={teams[t]} maxLength={24} onChangeText={v=>setTeams(old=>({...old,[t]:v}))} onBlur={()=>setTeams(old=>({...old,[t]:old[t].trim()||defaultTeams[t]}))}/><View style={[s.row,{flexWrap:'wrap'}]}>{palette.map(([n,c])=><TouchableOpacity accessibilityLabel={n} key={n} onPress={()=>setColors(old=>({...old,[t]:n}))} style={{width:32,height:32,borderRadius:16,backgroundColor:c,borderWidth:colors[t]===n?3:0,borderColor:'#FFFFFF'}}/>)}</View><Text style={s.help}>Cor: {colors[t]}</Text></View>)}</Panel><Panel title="LOCUTOR INTELIGENTE"><View style={s.row}><Text style={[s.help,{flex:1}]}>Anunciar bola na linha, fim de set e destaques</Text><Switch value={voice} onValueChange={setVoice}/></View></Panel>
  <Panel title="VISUAL"><Btn label="ESCOLHER FOTO DA GALERIA" onPress={pick}/><Btn label="RESTAURAR FUNDO RESENHA" onPress={()=>setBg(null)}/></Panel>
  <Panel title="PARTIDA"><Btn label="REINICIAR PARTIDA" color={C.red} onPress={()=>Alert.alert('Reiniciar?','O placar e histórico desta sessão serão apagados.',[{text:'Cancelar',style:'cancel'},{text:'Reiniciar',style:'destructive',onPress:()=>act({type:'reset'})}])}/></Panel></>}
- <Text style={s.footer}>Criado por Michele Taiane  •  Versão 0.6</Text>
+ <Text style={s.footer}>Criado por Michele Taiane  •  Versão 0.6.1</Text>
  </ScrollView>}
  <Modal visible={details} transparent animationType="fade" onRequestClose={()=>setDetails(false)}><View style={s.modalBackdrop}><View style={s.modalBody}><View style={s.row}><Text style={[s.label,{flex:1}]}>DETALHES DA PARTIDA</Text><Btn label="FECHAR" onPress={()=>setDetails(false)}/></View><ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{gap:10,paddingBottom:8}}>
  <Panel title="COMANDO DE VOZ"><Text style={s.help}>{listening?'Microfone ouvindo: Resenha…':voiceEnabled?'Reconectando microfone…':'Ative o microfone para falar comandos com Resenha.'}</Text><Btn label={voiceEnabled?'DESATIVAR MICROFONE':'ATIVAR MICROFONE'} color={voiceEnabled?C.red:'#087F78'} onPress={voiceEnabled?stopVoice:startVoice}/><TextInput value={command} onChangeText={setCommand} placeholder="Resenha, ponto time azul" placeholderTextColor={C.muted} style={s.input}/><Btn label="APLICAR TEXTO" onPress={()=>submitCommand(command)}/>{!!notice&&<Text style={s.help}>{notice}</Text>}</Panel>
  <Panel title="TOP 3 DO SET">{ranking.length?ranking.map((r,i)=><Text key={r.player} style={s.help}>{i+1}º • {athlete(r.player)} • camisa {r.player} • {r.points} ponto(s)</Text>):<Text style={s.help}>Nenhum ponto atribuído a atleta. Use Autor no placar antes de registrar um ponto.</Text>}</Panel>
  <Panel title="QUADRA"><Text style={s.help}>{calibration?'Enquadramento confirmado nesta sessão. IA visual ainda indisponível.':'Enquadre e confirme a quadra na aba câmera.'}</Text><Btn label="AJUSTAR CÂMERA" onPress={()=>{setDetails(false);changeTab('camera')}}/></Panel><Panel title="HISTÓRICO">{match.history.length?match.history.map(h=><Text key={h.set} style={s.help}>Set {h.set}   {h.scores.blue} × {h.scores.orange}   •   {fmt(h.elapsed)}{h.ranking?.length?' • '+h.ranking.map(r=>athlete(r.player)+': '+r.points).join(', '):''}</Text>):<Text style={s.help}>Nenhum set concluído e arquivado.</Text>}</Panel>
 
- <Text style={s.footer}>Criado por Michele Taiane  •  Versão 0.6</Text>
+ <Text style={s.footer}>Criado por Michele Taiane  •  Versão 0.6.1</Text>
  </ScrollView></View></View></Modal>
  </SafeAreaView></ImageBackground>;
 }

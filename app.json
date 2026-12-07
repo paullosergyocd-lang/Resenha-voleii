@@ -2,26 +2,30 @@
   "expo": {
     "name": "Resenha Vôlei",
     "slug": "resenha-volei",
-    "version": "0.6.0",
+    "version": "0.6.1",
     "orientation": "default",
     "userInterfaceStyle": "dark",
     "android": {
       "package": "com.resenhavolei.app",
-      "versionCode": 6
+      "versionCode": 7,
+      "permissions": [
+        "android.permission.RECORD_AUDIO"
+      ]
     },
     "plugins": [
       [
         "expo-camera",
         {
           "cameraPermission": "Permita a câmera para acompanhar a quadra.",
-          "recordAudioAndroid": false
+          "recordAudioAndroid": true,
+          "microphonePermission": "Permita o microfone para os comandos Resenha."
         }
       ],
       [
         "expo-image-picker",
         {
           "photosPermission": "Permita selecionar o fundo do aplicativo.",
-          "microphonePermission": false
+          "microphonePermission": "Permita o microfone para os comandos Resenha."
         }
       ],
       "expo-sqlite",

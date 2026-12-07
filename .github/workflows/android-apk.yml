@@ -59,6 +59,10 @@ jobs:
           APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)
           test -x "$APKSIGNER"
           "$APKSIGNER" verify "$APK"
+          AAPT=$(find "$ANDROID_HOME/build-tools" -name aapt | sort -V | tail -n 1)
+          test -x "$AAPT"
+          "$AAPT" dump permissions "$APK" | tee /tmp/resenha-permissions.txt
+          grep -F "android.permission.RECORD_AUDIO" /tmp/resenha-permissions.txt
           cp "$APK" dist/Resenha-Volei-teste.apk
       - uses: actions/upload-artifact@v4
         with:
