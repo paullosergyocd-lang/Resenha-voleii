@@ -2,12 +2,12 @@
   "expo": {
     "name": "Resenha Vôlei",
     "slug": "resenha-volei",
-    "version": "0.5.0",
+    "version": "0.6.0",
     "orientation": "default",
     "userInterfaceStyle": "dark",
     "android": {
       "package": "com.resenhavolei.app",
-      "versionCode": 5
+      "versionCode": 6
     },
     "plugins": [
       [
