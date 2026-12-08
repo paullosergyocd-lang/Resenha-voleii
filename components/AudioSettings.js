@@ -6,9 +6,10 @@ const categories=[
  ['enabled','Áudio do aplicativo'],
  ['voice','Locução Felipe Leão'],
  ['opening','Abertura do set'],
+ ['commands','Respostas aos comandos de voz'],
  ['point','Locução a cada ponto'],
  ['setEnd','Locução no fim do set'],
- ['matchEnd','Aviso no fim da partida'],
+ ['matchEnd','Locução no fim da partida'],
  ['effects','Efeitos do placar'],
  ['music','Música'],
 ];
@@ -21,7 +22,7 @@ export default function AudioSettings({sound,Btn,Panel,styles}){
     <Text style={[styles.help,{flex:1}]}>{label}</Text>
     <Switch accessibilityLabel={label} value={sound.prefs[key]} onValueChange={value=>sound.toggle(key,value)}/>
    </View>)}
-   <Text style={styles.help}>O fim da partida usa um aviso sonoro. O placar completo aparece na tela.</Text>
+   <Text style={styles.help}>A locução usa frases gravadas. O placar completo e os nomes personalizados aparecem na tela.</Text>
    <Text style={styles.help}>{sound.prefs.musicFile?.name||'Escolha um arquivo de áudio do aparelho para tocar música.'}</Text>
    <Btn label="ESCOLHER MÚSICA" onPress={choose}/>
   </Panel>

@@ -9,7 +9,8 @@ test('defaults and existing speech setting migrate without enabling point announ
  assert.equal(prefs.setEnd,true);
  assert.equal(prefs.matchEnd,true);
  assert.equal(audioAllowed(prefs,'setEnd'),false);
- assert.equal(audioAllowed(prefs,'matchEnd'),true);
+ assert.equal(audioAllowed(prefs,'matchEnd'),false);
+ assert.equal(audioAllowed(restoreAudio(null),'matchEnd'),true);
  const restored=restoreAudio(JSON.parse(JSON.stringify({...prefs,effects:true,music:true})),true);
  assert.equal(audioAllowed(restored,'music'),true);
  assert.equal(audioAllowed(restored,'effects'),true);

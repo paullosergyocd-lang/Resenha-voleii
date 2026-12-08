@@ -5,6 +5,13 @@ export const clips={
   linha:require('../assets/voice/linha.mp3'),
   fora:require('../assets/voice/fora.mp3'),
   bloqueio:require('../assets/voice/bloqueio.mp3'),
+  // Recortes de lote_fim: 14,55–17,48 s; 36,43–38,56 s; 38,53–40,73 s.
+  fim_partida:require('../assets/voice/fim_partida.mp3'),
+  vence_azul:require('../assets/voice/vence_azul.mp3'),
+  vence_laranja:require('../assets/voice/vence_laranja.mp3'),
+  // Recortes de lote_pontos (4,92–6,20 s) e lote_comandos (3,65–5,25 s).
+  ponto_confirmado:require('../assets/voice/ponto_confirmado.mp3'),
+  qual_equipe:require('../assets/voice/qual_equipe.mp3'),
   fim:require('../assets/voice/fim.mp3'),
   destaque:require('../assets/voice/destaque.mp3'),
   lote_abertura:require('../assets/voice/lote_abertura.mp3'),

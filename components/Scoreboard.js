@@ -13,7 +13,7 @@ export default function Scoreboard({match,teams,colors,elapsed,total,score,onTim
  const next=()=>{setAuthor({blue:null,orange:null});onNext();};
  const cardH=area.height?(wide?area.height:Math.max(0,(area.height-8)/2)):wide?height*.65:height*.32;
  const cardW=area.width?(wide?(area.width-10)/2:area.width):width*.45;
- const font=Math.max(42,Math.min(230,cardH*(wide ? .63 : .55),cardW*.61));
+ const font=Math.max(42,Math.min(230,cardH*(wide ? .63 : .59),cardW*.61));
  const compact=height<420&&wide;
  return <View style={[s.root,wide&&{paddingHorizontal:12}]}>
  <View style={[s.stats,compact&&{paddingVertical:2}]}>
@@ -24,7 +24,7 @@ export default function Scoreboard({match,teams,colors,elapsed,total,score,onTim
  {['blue','orange'].map(t=><View key={t} style={[s.team,{borderTopColor:'#EAE2F4',borderLeftColor:colors[t],borderRightColor:'#88819B',borderBottomColor:'#565069',backgroundColor:colors[t]+'1F'}]}>
  <Text numberOfLines={1} adjustsFontSizeToFit style={[s.teamName,{color:colors[t],fontSize:compact?19:29}]}>{teams[t].toUpperCase()}</Text>
  <Pressable accessibilityRole="button" accessibilityLabel={teams[t]+', '+match.scores[t]+' pontos. Toque para adicionar um ponto'} disabled={!!match.winner} onPress={()=>add(t)} style={({pressed})=>[s.touch,pressed&&{backgroundColor:colors[t]+'28'}]}>
- <Text numberOfLines={1} adjustsFontSizeToFit style={[s.number,{fontSize:font,lineHeight:font*1.05}]}>{match.scores[t]}</Text>
+ <Text numberOfLines={1} adjustsFontSizeToFit style={[s.number,{fontSize:font,lineHeight:font}]}>{match.scores[t]}</Text>
  <Text numberOfLines={1} style={[s.hint,compact&&{fontSize:10}]}>{match.winner?(match.winner===t?'VENCEDOR DO SET':'SET ENCERRADO'):'Toque no placar para marcar'}</Text>
  </Pressable>
  <View style={s.controls}>

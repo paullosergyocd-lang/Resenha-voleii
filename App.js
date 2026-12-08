@@ -61,7 +61,7 @@ export default function App(){
   if(match.finished){
    if(announced.current!=='match'){
     announced.current='match';
-    sound.play('matchEnd','matchSignal',true);
+    if(!sound.play('matchEnd','fim_partida',true))sound.play('effects','matchSignal',true);
    }
    return;
   }
@@ -69,21 +69,24 @@ export default function App(){
    const key=match.set+':'+match.winner;
    if(announced.current!==key){
     announced.current=key;
-    if(!sound.play('setEnd','fim',true))sound.play('effects','signal',true);
+    const clip=normalize(teams[match.winner])===normalize(defaultTeams[match.winner])
+     ? match.winner==='blue'?'vence_azul':'vence_laranja'
+     : 'fim';
+    if(!sound.play('setEnd',clip,true))sound.play('effects','signal',true);
    }
    return;
   }
   if(!fresh||match.last.delta!==1)return;
   const team=match.last.team;
   const clip=match.last.reason==='bola na linha'?'linha':
-   normalize(teams[team])===normalize(defaultTeams[team])?team==='blue'?'azul':'laranja':null;
-  if(!clip||!sound.play('point',clip))sound.play('effects','signal');
+   normalize(teams[team])===normalize(defaultTeams[team])?team==='blue'?'azul':'laranja':'ponto_confirmado';
+  if(!sound.play('point',clip))sound.play('effects','signal');
  },[match,teams]);
  const stopVoice=()=>{wanted.current=false;pending.current=0;clearTimeout(restart.current);setVoiceEnabled(false);setListening(false);try{Recognition.abort()}catch(e){}};
  const begin=()=>{try{Recognition.start({lang:'pt-BR',interimResults:false,continuous:true,maxAlternatives:1,requiresOnDeviceRecognition:true});}catch(e){wanted.current=false;setVoiceEnabled(false);setNotice('Não foi possível iniciar o microfone.');}};
  const startVoice=async()=>{try{const p=await Recognition.requestPermissionsAsync();if(!p.granted){setNotice('Autorize o microfone nos ajustes do Android.');Alert.alert('Microfone não autorizado','Permita o microfone para usar os comandos Resenha.',[{text:'Cancelar',style:'cancel'},{text:'Abrir ajustes',onPress:()=>Linking.openSettings()}]);return;}wanted.current=true;setVoiceEnabled(true);setNotice('Diga: Resenha, ponto time azul. Reconhecimento local; pode exigir pacote de português.');begin();}catch(e){setNotice('Reconhecimento indisponível.');}};
  const submitCommand=(value,source='comando')=>{const normalized=normalize(value);if(!normalized)return;if(source==='voz'&&!normalized.startsWith('resenha ')&&normalized!=='resenha'){if(Date.now()>pending.current)return;if(speaking.current)return;value='Resenha, ponto '+normalized.replace(/^(?:para o |para a |time |equipe )/,'');}
- if(/^(resenha|resenha (?:marca|marcar|registre|registra)(?: (?:esse|o))? ponto|resenha ponto)$/.test(normalize(value))){pending.current=Date.now()+10000;setNotice('Para qual time? Diga o nome ou a cor.');return;}
+ if(/^(resenha|resenha (?:marca|marcar|registre|registra)(?: (?:esse|o))? ponto|resenha ponto)$/.test(normalize(value))){pending.current=Date.now()+10000;setNotice('Para qual time? Diga o nome ou a cor.');sound.play('commands','qual_equipe',true);return;}
  const parsed=parseCommand(value,teams,colors);if(!parsed){if(normalized.startsWith('resenha')||source!=='voz')setNotice('Comando não reconhecido. Diga: Resenha, ponto time azul.');return;}pending.current=0;
  if((parsed.delta===1&&match.winner)||match.finished||(parsed.delta===-1&&match.scores[parsed.team]===0)){setNotice('Comando não aplicado: confira o placar.');return;}score(parsed.team,parsed.delta,source);setNotice('Comando aplicado: '+teams[parsed.team]);setCommand('');};
  useSpeechRecognitionEvent('start',()=>setListening(true));

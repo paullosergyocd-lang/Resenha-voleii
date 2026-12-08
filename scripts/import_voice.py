@@ -4,7 +4,7 @@ root.mkdir(parents=True,exist_ok=True)
 manifest=pathlib.Path("scripts/voice-transfer.json")
 keys=["abertura","azul","laranja","linha","fora","bloqueio","fim","destaque","lote_abertura","lote_pontos","lote_jogadas","lote_arbitragem","lote_pressao","lote_humor","lote_comandos","lote_fim"]
 entries={e["key"]:e for e in json.loads(manifest.read_text())} if manifest.exists() else {}
-for key in keys:
+for key in keys + (["fim_partida","vence_azul","vence_laranja","ponto_confirmado","qual_equipe"] if not manifest.exists() else []):
     dst=root/(key+".mp3")
     if not dst.exists():
         e=entries.get(key)
