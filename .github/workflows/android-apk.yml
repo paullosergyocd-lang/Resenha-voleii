@@ -3,7 +3,7 @@ name: Gerar APK de teste
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, proposta/0.6.4]
     paths:
       - '.github/workflows/android-apk.yml'
       - 'App.js'
@@ -68,6 +68,7 @@ jobs:
           chmod +x gradlew
           ./gradlew :app:assembleRelease --no-daemon
       - name: Preparar APK de teste
+        id: apk
         shell: bash
         run: |
           mkdir -p dist
@@ -80,10 +81,16 @@ jobs:
           test -x "$AAPT"
           "$AAPT" dump permissions "$APK" | tee /tmp/resenha-permissions.txt
           grep -F "android.permission.RECORD_AUDIO" /tmp/resenha-permissions.txt
-          cp "$APK" dist/Resenha-Volei-teste.apk
+          VERSION=$(node -p "require('./app.json').expo.version")
+          VERSION_CODE=$(node -p "require('./app.json').expo.android.versionCode")
+          "$AAPT" dump badging "$APK" | sed -n '1p' > /tmp/resenha-badging.txt
+          grep -F "versionCode='$VERSION_CODE' versionName='$VERSION'" /tmp/resenha-badging.txt
+          cp "$APK" "dist/Resenha-Volei-$VERSION.apk"
+          sha256sum "dist/Resenha-Volei-$VERSION.apk"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
         with:
-          name: Resenha-Volei-APK
-          path: dist/Resenha-Volei-teste.apk
+          name: Resenha-Volei-${{ steps.apk.outputs.version }}
+          path: dist/Resenha-Volei-${{ steps.apk.outputs.version }}.apk
           if-no-files-found: error
           retention-days: 7
