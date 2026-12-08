@@ -1,4 +1,4 @@
-function initialMatch(target=21) {return {set:1,target,scores:{blue:0,orange:0},elapsed:0,started:null,winner:null,history:[],log:[],last:null,credits:[]};}
+function initialMatch(target=21) {return {set:1,target,scores:{blue:0,orange:0},elapsed:0,started:null,winner:null,finished:false,history:[],log:[],last:null,credits:[]};}
 
 function other(t){return t==="blue"?"orange":"blue";}
 
@@ -18,11 +18,13 @@ function applyScore(m,team,delta,now,source="manual",reason="",player=null){
 
 function move(m,a){
  const now=a.now;
+ if(m.finished&&a.type!=="reset")return m;
  switch(a.type){
  case "score":return applyScore(m,a.team,a.delta,now,a.source,a.reason,a.player);
  case "timer":return m.winner?m:m.started===null?{...m,started:now}:{...m,elapsed:elapsedAt(m,now),started:null};
  case "target":return !m.winner&&!m.scores.blue&&!m.scores.orange&&Number.isInteger(a.value)&&a.value>=1&&a.value<=99?{...m,target:a.value}:m;
  case "next":return !m.winner?m:{...initialMatch(m.target),set:m.set+1,history:[...m.history,{set:m.set,scores:m.scores,winner:m.winner,elapsed:m.elapsed,ranking:rankPlayers(m)}],log:m.log};
+ case "finish":return m.winner?{...m,finished:true}:m;
  case "reset":return initialMatch(m.target);
  default:return m;
  }
