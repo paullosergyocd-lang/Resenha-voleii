@@ -65,7 +65,7 @@ jobs:
           test -x "$APKSIGNER"
           "$APKSIGNER" verify --print-certs "$APK" | tee /tmp/resenha-signing.txt
           # SHA-256 do certificado do APK 0.6.4 para permitir a atualização com os dados existentes.
-          grep -Fxi 'Signer #1 certificate SHA-256 digest: fac61745dc0903786fb9ede62a962b399f7348f0bb6f899b8332667591033b9c' /tmp/resenha-signing.txt
+          grep -Ei 'certificate SHA-256 digest: fac61745dc0903786fb9ede62a962b399f7348f0bb6f899b8332667591033b9c$' /tmp/resenha-signing.txt
           AAPT=$(find "$ANDROID_HOME/build-tools" -name aapt | sort -V | tail -n 1)
           test -x "$AAPT"
           "$AAPT" dump permissions "$APK" | tee /tmp/resenha-permissions.txt
