@@ -2,18 +2,18 @@
   "expo": {
     "name": "Resenha Vôlei",
     "slug": "resenha-volei",
-    "version": "0.6.4",
+    "version": "0.7.0",
     "orientation": "default",
     "userInterfaceStyle": "dark",
     "android": {
       "package": "com.resenhavolei.app",
-      "versionCode": 10,
+      "versionCode": 11,
       "permissions": [
         "android.permission.RECORD_AUDIO"
       ],
       "adaptiveIcon": {
         "foregroundImage": "./assets/resenha-adaptive.png",
-        "backgroundColor": "#071922"
+        "backgroundColor": "#160C28"
       }
     },
     "plugins": [
@@ -33,7 +33,16 @@
         }
       ],
       "expo-sqlite",
-      "expo-speech-recognition"
+      "expo-speech-recognition",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#160C28",
+          "image": "./assets/resenha-splash.png",
+          "imageWidth": 200,
+          "resizeMode": "contain"
+        }
+      ]
     ],
     "icon": "./assets/resenha-icon.png"
   }
